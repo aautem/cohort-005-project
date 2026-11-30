@@ -42,9 +42,10 @@ Test setup calls the module's own functions. When the function you need does
 not exist, add it to the module rather than inserting rows directly, so a
 change to how the module stores its data leaves its tests alone.
 
-## Keep files under 5000 tokens
-
-Keep every file under 5000 tokens.
+The exception is data the module only reads: rows that the seed or another
+module writes. Insert those through fixture helpers in the module's `tests/`
+folder, as `instructor-analytics.test.ts` does. A write function added only
+for tests is code the product never calls.
 
 ## Wrap related writes in a transaction
 
@@ -91,6 +92,10 @@ Anything the browser can read is public. A secret is read only in a
 
 Rendering is for working out what the output is, not for doing something.
 Anything that touches the outside world belongs in an effect or an action.
+
+A `setState` updater is part of rendering too. React may call it twice, so
+it returns the next state and does nothing else: write to `localStorage` in
+the event handler, after the updater.
 
 ## Derive, do not store
 

@@ -25,5 +25,10 @@ Enforced by dependency-cruiser (`.dependency-cruiser.cjs`). Run `npm run lint:bo
 2. **Intra-module freedom.** A module's own files import each other freely.
 3. **Tests through the entry points.** Files in `<module>/tests/` import any module's entry points and their own `tests/` fixtures, never any module's subfolder internals, not even their own. Nothing outside `tests/` may import from it.
 4. **No cycles.** No dependency cycles anywhere in `app/`.
+5. **Dependencies point inward.** A module imports nothing from `app/components/` or `app/routes/`, and a component imports nothing from `app/routes/`, type imports included.
+
+One more rule lives in `npm run test` (`scripts/modules-have-tests.test.ts`):
+
+6. **Every module has tests.** Each module has at least one test file in its `tests/` folder.
 
 Modules are flat: one level of folders under `app/modules/`. A module may not contain another module.
