@@ -65,7 +65,6 @@ export function FullLesson({
   const isCompleted =
     lessonStatus === LessonProgressStatus.Completed || justCompleted;
 
-  // Navigate to next lesson after marking complete
   useEffect(() => {
     if (justCompleted && nextLesson) {
       navigate(`/courses/${course.slug}/lessons/${nextLesson.id}`);
@@ -84,7 +83,6 @@ export function FullLesson({
 
   return (
     <div className="flex">
-      {/* Curriculum Sidebar */}
       <CurriculumSidebar
         course={course}
         curriculum={curriculum}
@@ -101,7 +99,6 @@ export function FullLesson({
         />
 
         <div className="mx-auto max-w-4xl">
-          {/* Lesson Title */}
           <div className="mb-2 flex items-start justify-between gap-3">
             <h1 className="text-3xl font-bold">{lesson.title}</h1>
             {currentUserId && <BookmarkToggle bookmarked={bookmarked} />}
@@ -247,7 +244,6 @@ export function FullLesson({
             }
           })}
 
-          {/* Prev/Next Navigation */}
           <div className="flex items-center justify-between border-t pt-6">
             {prevLesson ? (
               <Link
