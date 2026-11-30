@@ -38,7 +38,6 @@ export function getQuizWithQuestions(quizId: number) {
 }
 
 function optionsFor(questionIds: number[]) {
-  if (questionIds.length === 0) return [];
   return db
     .select()
     .from(quizOptions)
