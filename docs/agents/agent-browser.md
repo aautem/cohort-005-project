@@ -7,6 +7,8 @@ built for exactly this — one command per action, an answer on stdout.
 
 ## Once, per machine
 
+The factory workflows install it before the agent starts. Anywhere else:
+
 ```bash
 npm install -g agent-browser
 agent-browser install
@@ -17,6 +19,11 @@ agent-browser install
 Start the app with `npm run dev` first. The examples below use
 `http://localhost:5173`, the dev server's default address — if `npm run dev`
 printed a different one, use that.
+
+Most pages need a signed-in user. `scripts/dev-sign-in.sh` with no arguments
+lists the seeded users, with their role and number of enrollments.
+`scripts/dev-sign-in.sh <userId> [path]` signs the browser in as that user
+and opens `path`.
 
 A screenshot is pixels. To verify a fix you need a yes or a no, so read the
 DOM:

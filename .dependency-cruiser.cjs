@@ -71,7 +71,9 @@ module.exports = {
         "No dependency cycles. Scope to `^${R}/` if you want to allow cycles outside packages.",
       severity: "error",
       from: {},
-      to: { circular: true },
+      // A cycle through `import type` is erased at compile time, so only
+      // runtime imports count here.
+      to: { circular: true, viaOnly: { dependencyTypesNot: ["type-only"] } },
     },
 
     // --- Layering (optional, off by default) ----------------------------------
@@ -95,6 +97,22 @@ module.exports = {
       to: { path: ["^app/db/", "^node_modules/(drizzle-orm|better-sqlite3)/"] },
     },
     {
+      name: "modules-point-inward",
+      comment:
+        "A module holds behaviour. It may not depend on the UI or the routes that render it, not even for a type: move the shared type into the module and import it from there.",
+      severity: "error",
+      from: { path: `^${R}/` },
+      to: { path: "^app/(components|routes)/" },
+    },
+    {
+      name: "components-point-inward",
+      comment:
+        "A component may not depend on the route that renders it, not even for a type: take props typed by the module or by the component itself.",
+      severity: "error",
+      from: { path: "^app/components/" },
+      to: { path: "^app/routes/" },
+    },
+    {
       name: "components-no-db-connection",
       comment:
         "Components ship to the browser, so they may not open the database connection: it pulls better-sqlite3 into the client bundle and breaks hydration. Get data through a loader instead.",
@@ -107,6 +125,8 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: "node_modules" },
+    // See `import type` too, so the layering rules catch a type import.
+    tsPreCompilationDeps: true,
     tsConfig: { fileName: "tsconfig.json" },
     enhancedResolveOptions: {
       extensions: [".ts", ".tsx", ".js", ".jsx", ".json"],

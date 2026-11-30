@@ -8,8 +8,13 @@ Review it with the code-review skill, .agents/skills/code-review/SKILL.md:
 - standards: CODING_STANDARDS.md
 
 Leave the human reviewer as little as possible. Fix every finding you can on
-`{{BRANCH}}`, and commit each fix through the pre-commit hook. The workflow
-pushes your commits. Leave `.github/` untouched.
+`{{BRANCH}}` in code the pull request wrote or changed, and commit each fix
+through the pre-commit hook. The workflow pushes your commits. Leave
+`.github/` untouched.
+
+Code the pull request only moved keeps its behaviour, so a human can diff it
+against `origin/{{BASE_REF}}` and see a pure move. Leave each finding in
+moved code as an inline comment, and fix none of them.
 
 Every finding you leave unfixed becomes an inline comment on its file and
 line. You will be asked for them as structured output.
