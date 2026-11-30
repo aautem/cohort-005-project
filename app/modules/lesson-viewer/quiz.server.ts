@@ -1,3 +1,4 @@
+import { data } from "react-router";
 import { db } from "~/db";
 import {
   quizzes,
@@ -77,94 +78,86 @@ export function computeResult(
   quizId: number,
   selectedAnswers: Record<number, number>
 ) {
-  try {
-    const quiz = db.select().from(quizzes).where(eq(quizzes.id, quizId)).get();
-    if (!quiz) {
-      console.error("quiz not found");
-      return null;
-    }
+  const quiz = db.select().from(quizzes).where(eq(quizzes.id, quizId)).get();
+  if (!quiz) throw data("Quiz not found", { status: 404 });
 
-    const questions = db
-      .select()
-      .from(quizQuestions)
-      .where(eq(quizQuestions.quizId, quizId))
-      .orderBy(quizQuestions.position)
-      .all();
+  const questions = db
+    .select()
+    .from(quizQuestions)
+    .where(eq(quizQuestions.quizId, quizId))
+    .orderBy(quizQuestions.position)
+    .all();
 
-    const correctOptions = optionsFor(questions.map((q) => q.id)).filter(
-      (o) => o.isCorrect === true
-    );
+  const correctOptions = optionsFor(questions.map((q) => q.id)).filter(
+    (o) => o.isCorrect === true
+  );
 
-    let correct = 0;
-    const total = questions.length;
-    const questionResults: QuestionResult[] = [];
+  let correct = 0;
+  const total = questions.length;
+  const questionResults: QuestionResult[] = [];
 
-    for (const q of questions) {
-      const selected = selectedAnswers[q.id];
+  for (const q of questions) {
+    const selected = selectedAnswers[q.id];
 
-      if (!selected) {
-        questionResults.push({
-          questionId: q.id,
-          correct: false,
-          selectedOptionId: null,
-          correctOptionId: null,
-        });
-        continue;
-      }
-
-      const correctOpt = correctOptions.find((o) => o.questionId === q.id);
-      const correctOptionId = correctOpt ? correctOpt.id : null;
-
-      const isCorrect = selected === correctOptionId;
-      if (isCorrect) correct++;
-
+    if (!selected) {
       questionResults.push({
         questionId: q.id,
-        correct: isCorrect,
-        selectedOptionId: selected,
-        correctOptionId,
+        correct: false,
+        selectedOptionId: null,
+        correctOptionId: null,
       });
+      continue;
     }
 
-    const scoreValue = total > 0 ? correct / total : 0;
-    const passed = scoreValue > 0.7;
-    const grade = calculateGrade(scoreValue);
+    const correctOpt = correctOptions.find((o) => o.questionId === q.id);
+    const correctOptionId = correctOpt ? correctOpt.id : null;
 
-    // The attempt and its answers land together or not at all.
-    const attempt = db.transaction((tx) => {
-      const inserted = tx
-        .insert(quizAttempts)
-        .values({
-          userId,
-          quizId,
-          score: scoreValue,
-          passed,
-        })
-        .returning()
-        .get();
+    const isCorrect = selected === correctOptionId;
+    if (isCorrect) correct++;
 
-      const answers = questionResults.flatMap(
-        ({ questionId, selectedOptionId }) =>
-          selectedOptionId === null
-            ? []
-            : [{ attemptId: inserted.id, questionId, selectedOptionId }]
-      );
-      if (answers.length > 0) tx.insert(quizAnswers).values(answers).run();
-
-      return inserted;
+    questionResults.push({
+      questionId: q.id,
+      correct: isCorrect,
+      selectedOptionId: selected,
+      correctOptionId,
     });
-
-    return {
-      attemptId: attempt.id,
-      score: scoreValue,
-      passed,
-      grade,
-      totalCorrect: correct,
-      totalQuestions: total,
-      questionResults,
-    };
-  } catch (error) {
-    console.error(error);
-    return null;
   }
+
+  const scoreValue = total > 0 ? correct / total : 0;
+  const passed = scoreValue > 0.7;
+  const grade = calculateGrade(scoreValue);
+
+  // The attempt and its answers land together or not at all.
+  const attempt = db.transaction((tx) => {
+    const inserted = tx
+      .insert(quizAttempts)
+      .values({
+        userId,
+        quizId,
+        score: scoreValue,
+        passed,
+      })
+      .returning()
+      .get();
+
+    const answers = questionResults.flatMap(
+      ({ questionId, selectedOptionId }) =>
+        selectedOptionId === null
+          ? []
+          : [{ attemptId: inserted.id, questionId, selectedOptionId }]
+    );
+    if (answers.length > 0) tx.insert(quizAnswers).values(answers).run();
+
+    return inserted;
+  });
+
+  return {
+    attemptId: attempt.id,
+    score: scoreValue,
+    passed,
+    grade,
+    totalCorrect: correct,
+    totalQuestions: total,
+    questionResults,
+  };
 }
